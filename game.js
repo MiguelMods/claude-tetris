@@ -278,7 +278,8 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
+  // Modified by Claude: ignore key auto-repeat for pause and hard drop
+  if (e.code === 'KeyP') { if (!e.repeat) togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
@@ -296,7 +297,7 @@ document.addEventListener('keydown', e => {
       break;
     case 'Space':
       e.preventDefault();
-      hardDrop();
+      if (!e.repeat) hardDrop();
       break;
   }
   updateHUD();
