@@ -281,6 +281,8 @@ document.addEventListener('keydown', e => {
   // Modified by Claude: ignore key auto-repeat for pause and hard drop
   if (e.code === 'KeyP') { if (!e.repeat) togglePause(); return; }
   if (paused || gameOver) return;
+  // Modified by Claude: keep arrow keys from scrolling the page
+  if (e.code.startsWith('Arrow')) e.preventDefault();
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
