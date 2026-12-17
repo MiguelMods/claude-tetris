@@ -230,6 +230,7 @@ function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    overlay.classList.add('hidden'); // Modified by Claude: hide pause overlay on resume
     lastTime = performance.now();
     loop(lastTime);
   } else {
