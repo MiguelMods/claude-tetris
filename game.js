@@ -138,6 +138,7 @@ function softDrop() {
 function lockPiece() {
   merge();
   clearLines();
+  dropAccum = 0; // Modified by Claude: give each new piece a full drop interval
   spawn();
 }
 
