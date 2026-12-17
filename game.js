@@ -254,7 +254,8 @@ function loop(ts) {
     }
   }
   draw();
-  animId = requestAnimationFrame(loop);
+  // Modified by Claude: stop the loop once the game is over
+  if (!gameOver) animId = requestAnimationFrame(loop);
 }
 
 function init() {
