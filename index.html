@@ -43,11 +43,42 @@
       </aside>
     </div>
 
-    <div id="overlay" class="overlay hidden">
+    <!-- Modified by Claude: overlay starts visible with a start screen, plus a shared high score panel -->
+    <div id="overlay" class="overlay">
       <div class="overlay-box">
-        <p id="overlay-title">GAME OVER</p>
-        <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+        <!-- Modified by Claude: start screen shown on page load -->
+        <div id="start-screen" class="overlay-section">
+          <p class="start-title">TETRIS</p>
+          <button id="play-btn" class="primary-btn">Jugar</button>
+        </div>
+
+        <div id="game-screen" class="overlay-section" hidden>
+          <p id="overlay-title">GAME OVER</p>
+          <p id="overlay-score"></p>
+          <!-- Modified by Claude: name entry shown when the score enters the top 5 -->
+          <div id="new-record" class="new-record" hidden>
+            <p class="new-record-hint">¡Nuevo récord!</p>
+            <div class="new-record-form">
+              <input id="player-name" type="text" maxlength="12" value="Jugador" autocomplete="off" aria-label="Tu nombre" />
+              <button id="save-score-btn" class="secondary-btn">Guardar</button>
+            </div>
+          </div>
+          <p id="save-msg" class="save-msg" hidden></p>
+          <button id="restart-btn">Reiniciar</button>
+        </div>
+
+        <!-- Modified by Claude: high score table shared by the start and game over screens -->
+        <div id="records-panel" class="records-panel" hidden>
+          <span class="label">RÉCORDS</span>
+          <table class="records-table">
+            <thead>
+              <tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th><th>Combo</th></tr>
+            </thead>
+            <tbody id="records-body"></tbody>
+          </table>
+          <p id="records-stats" class="records-stats"></p>
+          <button id="clear-records-btn" class="link-btn">Borrar récords</button>
+        </div>
       </div>
     </div>
   </div>
