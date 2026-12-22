@@ -270,3 +270,165 @@ kbd {
   color: #555570;
   letter-spacing: 1px;
 }
+
+/* Modified by Claude: start screen, high score table and name entry styles */
+[hidden] {
+  display: none !important;
+}
+
+.overlay-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.start-title {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 8px;
+  color: #7aa2f7;
+}
+
+.primary-btn {
+  background: #7aa2f7;
+  color: #0f0f17;
+  border: none;
+  border-radius: 6px;
+  padding: 10px 36px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: background 0.15s;
+}
+
+.primary-btn:hover {
+  background: #9bbdff;
+}
+
+.new-record {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.new-record-hint {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #ffd54f;
+}
+
+.new-record-form {
+  display: flex;
+  gap: 6px;
+}
+
+.new-record-form input {
+  width: 130px;
+  background: #1a1a25;
+  border: 1px solid #3a3a5a;
+  border-radius: 4px;
+  padding: 6px 8px;
+  color: #e0e0e0;
+  font-size: 13px;
+  font-family: inherit;
+  user-select: text;
+}
+
+.new-record-form input:focus {
+  outline: none;
+  border-color: #7aa2f7;
+}
+
+.secondary-btn {
+  background: #2a2a3a;
+  color: #7aa2f7;
+  border: 1px solid #3a3a5a;
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.secondary-btn:hover {
+  background: #33334a;
+}
+
+.save-msg {
+  font-size: 12px;
+  color: #888;
+}
+
+.records-panel {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  background: #1a1a25;
+  border: 1px solid #2a2a3a;
+  border-radius: 6px;
+  padding: 10px 14px;
+}
+
+.records-table {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.records-table th {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #555570;
+  font-weight: 600;
+  padding: 2px 8px;
+}
+
+.records-table td {
+  font-family: 'Courier New', Courier, monospace;
+  color: #c0c0d0;
+  padding: 3px 8px;
+  text-align: right;
+}
+
+.records-table td.name {
+  font-family: inherit;
+  text-align: left;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.records-table td.empty {
+  text-align: center;
+  color: #555570;
+  font-family: inherit;
+}
+
+.records-table tr.highlight td {
+  color: #0f0f17;
+  background: #ffd54f;
+}
+
+.records-stats {
+  font-size: 11px;
+  color: #888;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: #e57373;
+  font-size: 11px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.link-btn:hover {
+  color: #ff9a9a;
+}

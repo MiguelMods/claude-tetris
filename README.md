@@ -44,6 +44,19 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Pausa** y **Game Over** con opción de reinicio.
 - **Skins visuales** seleccionables desde el panel (Retro, Neón, Pastel y Pixel art); la elección se guarda en `localStorage` (clave `tetris.skin`) y se aplica al instante, incluso en pausa.
 <!-- Modified by Claude: skins feature -->
+- **Pantalla de inicio** con botón **Jugar** y **tabla de récords local** (top 5) guardada en el navegador.
+
+### Tabla de récords
+
+<!-- Modified by Claude: high score table documentation -->
+
+- Al abrir la página se muestra la pantalla de inicio con los 5 mejores récords; el juego empieza al pulsar **Jugar**.
+- Cada récord guarda nombre, puntuación, líneas, combo máximo y fecha (la fecha se ve al pasar el ratón sobre la fila).
+- Un **combo** es una racha de piezas consecutivas que limpian al menos una línea; se reinicia cuando una pieza se fija sin limpiar nada.
+- En el **Game Over**, si la puntuación entra en el top 5 aparece «¡Nuevo récord!» con un campo para el nombre (máx. 12 caracteres). Se guarda con **Guardar** o **Enter**, una sola vez por partida, y la fila nueva queda resaltada.
+- Debajo de la tabla se muestran el **mejor combo** y el **máximo de líneas** históricos. Se guardan aparte (clave `tetris.stats`) y se actualizan al terminar cualquier partida, aunque no entre en el top 5; también se combinan con los valores de los récords guardados.
+- **Borrar récords** (pide confirmación) elimina la tabla y las estadísticas históricas.
+- Los datos viven en `localStorage` (claves `tetris.highscores` y `tetris.stats`). Si el almacenamiento no está disponible o los datos están corruptos, el juego sigue funcionando con una tabla vacía.
 
 ---
 
@@ -124,7 +137,10 @@ Contiene toda la lógica del juego. A grandes rasgos:
 
 ### Flujo del juego
 
+<!-- Modified by Claude: start screen before the first game -->
 ```
+showStartScreen()                   → pantalla de inicio con récords; espera «Jugar»
+        ↓
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
@@ -137,10 +153,10 @@ init()
      ├─ draw()  (grid + tablero + ghost + pieza actual)
      └─ requestAnimationFrame(loop)
 
-   keydown → mover / rotar / soft-drop / hard-drop / pausa
+   keydown → mover / rotar / soft-drop / hard-drop / menú de pausa (P o Esc)
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over** con la tabla de récords.
 
 ---
 

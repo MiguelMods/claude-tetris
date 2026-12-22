@@ -142,6 +142,26 @@ const toggleControlsBtn = document.getElementById('toggle-controls-btn');
 const menuControls = document.getElementById('menu-controls');
 const startLevelSelect = document.getElementById('start-level-select');
 
+// Modified by Claude: DOM references for the start screen and high score table
+const startScreen = document.getElementById('start-screen');
+const gameScreen = document.getElementById('game-screen');
+const playBtn = document.getElementById('play-btn');
+const recordsPanel = document.getElementById('records-panel');
+const recordsBody = document.getElementById('records-body');
+const recordsStats = document.getElementById('records-stats');
+const clearRecordsBtn = document.getElementById('clear-records-btn');
+const newRecordBox = document.getElementById('new-record');
+const playerNameInput = document.getElementById('player-name');
+const saveScoreBtn = document.getElementById('save-score-btn');
+const saveMsg = document.getElementById('save-msg');
+
+// Modified by Claude: high score storage settings
+const HS_KEY = 'tetris.highscores';
+const STATS_KEY = 'tetris.stats';
+const HS_MAX = 5;
+const HS_NAME_MAX = 12;
+const HS_DEFAULT_NAME = 'Jugador';
+
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 // Modified by Claude: per-game base level (copied from startLevel in init so a mid-game change only applies to the next game)
 let baseLevel;
@@ -155,6 +175,10 @@ let suppressedKeys = new Set();     // keys held when the game resumed; ignored 
 function speedForLevel(lvl) {
   return Math.max(100, 1000 - (lvl - 1) * 90);
 }
+// Modified by Claude: combo tracking and high score state (per game, reset in init)
+let combo, maxCombo, scoreSaved;
+// Modified by Claude: false until the first game starts, so input handlers don't touch undefined state
+let started = false;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -216,6 +240,13 @@ function clearLines() {
       cleared++;
       r++;
     }
+  }
+  // Modified by Claude: combo = consecutive locked pieces that clear at least one line
+  if (cleared) {
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+  } else {
+    combo = 0;
   }
   if (cleared) {
     lines += cleared;
@@ -340,13 +371,171 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
+// Modified by Claude: high score storage helpers (localStorage may be missing, full or hold invalid JSON)
+function readJSON(key) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+function writeJSON(key, value) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+function toCount(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+function sortRecords(list) {
+  return list.sort((a, b) => b.score - a.score);
+}
+
+function loadHighscores() {
+  const data = readJSON(HS_KEY);
+  if (!Array.isArray(data)) return [];
+  const list = data
+    .filter(e => e && typeof e === 'object')
+    .map(e => ({
+      name: String(e.name ?? HS_DEFAULT_NAME).slice(0, HS_NAME_MAX) || HS_DEFAULT_NAME,
+      score: toCount(e.score),
+      lines: toCount(e.lines),
+      maxCombo: toCount(e.maxCombo),
+      date: typeof e.date === 'string' ? e.date : '',
+    }));
+  return sortRecords(list).slice(0, HS_MAX);
+}
+
+// Historic bests are tracked separately (every finished game updates them, even if it
+// doesn't make the top 5) and combined with the max over the stored records.
+function loadStats() {
+  const data = readJSON(STATS_KEY);
+  const stats = {
+    bestCombo: toCount(data && data.bestCombo),
+    maxLines: toCount(data && data.maxLines),
+  };
+  for (const r of loadHighscores()) {
+    stats.bestCombo = Math.max(stats.bestCombo, r.maxCombo);
+    stats.maxLines = Math.max(stats.maxLines, r.lines);
+  }
+  return stats;
+}
+
+function updateStats() {
+  const stats = loadStats();
+  writeJSON(STATS_KEY, {
+    bestCombo: Math.max(stats.bestCombo, maxCombo),
+    maxLines: Math.max(stats.maxLines, lines),
+  });
+}
+
+function qualifiesForHighscore(value) {
+  if (value <= 0) return false;
+  const list = loadHighscores();
+  return list.length < HS_MAX || value > list[list.length - 1].score;
+}
+
+function renderHighscores(highlightIndex = -1) {
+  const list = loadHighscores();
+  recordsBody.replaceChildren();
+  if (!list.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 5;
+    td.className = 'empty';
+    td.textContent = 'Sin récords todavía';
+    tr.appendChild(td);
+    recordsBody.appendChild(tr);
+  }
+  list.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    if (i === highlightIndex) tr.className = 'highlight';
+    if (r.date) {
+      const d = new Date(r.date);
+      if (!isNaN(d)) tr.title = d.toLocaleString();
+    }
+    const cells = [i + 1, r.name, r.score.toLocaleString(), r.lines, r.maxCombo];
+    cells.forEach((value, c) => {
+      const td = document.createElement('td');
+      if (c === 1) td.className = 'name';
+      // textContent keeps player names from being interpreted as HTML
+      td.textContent = value;
+      tr.appendChild(td);
+    });
+    recordsBody.appendChild(tr);
+  });
+  const stats = loadStats();
+  recordsStats.textContent = `Mejor combo: ${stats.bestCombo} · Máx. líneas: ${stats.maxLines}`;
+}
+
+function refreshNewRecordForm() {
+  newRecordBox.hidden = !(gameOver && !scoreSaved && qualifiesForHighscore(score));
+}
+
+function saveHighscore() {
+  if (!gameOver || scoreSaved || !qualifiesForHighscore(score)) return;
+  scoreSaved = true;
+  const name = playerNameInput.value.trim().slice(0, HS_NAME_MAX) || HS_DEFAULT_NAME;
+  const entry = { name, score, lines, maxCombo, date: new Date().toISOString() };
+  const list = sortRecords([...loadHighscores(), entry]).slice(0, HS_MAX);
+  const index = list.indexOf(entry);
+  const ok = writeJSON(HS_KEY, list);
+  newRecordBox.hidden = true;
+  playerNameInput.blur();
+  saveMsg.textContent = ok ? 'Récord guardado.' : 'No se pudo guardar (almacenamiento no disponible).';
+  saveMsg.hidden = false;
+  renderHighscores(ok ? index : -1);
+}
+
+function clearHighscores() {
+  if (!window.confirm('¿Borrar todos los récords?')) return;
+  try {
+    window.localStorage.removeItem(HS_KEY);
+    window.localStorage.removeItem(STATS_KEY);
+  } catch (err) {
+    // storage unavailable: nothing to clear
+  }
+  renderHighscores();
+  saveMsg.hidden = true;
+  refreshNewRecordForm();
+}
+
+// Modified by Claude: shows the start screen (on page load)
+function showStartScreen() {
+  startScreen.hidden = false;
+  gameScreen.hidden = true;
+  recordsPanel.hidden = false;
+  renderHighscores();
+  overlay.classList.remove('hidden');
+}
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   showOverlayMode('gameover'); // Modified by Claude: hide pause menu, show Game Over block
+  // Modified by Claude: show the records table and, if the score qualifies, the name entry
+  updateStats();
+  startScreen.hidden = true;
+  gameScreen.hidden = false;
+  recordsPanel.hidden = false;
+  saveMsg.hidden = true;
+  renderHighscores();
+  refreshNewRecordForm();
   overlay.classList.remove('hidden');
+  if (!newRecordBox.hidden) {
+    playerNameInput.focus();
+    playerNameInput.select();
+  }
 }
 
 // Modified by Claude: switch the shared #overlay between the Game Over block and the pause menu
@@ -355,6 +544,15 @@ function showOverlayMode(mode) {
   pauseMenu.classList.toggle('hidden', !isPause);
   overlayScore.classList.toggle('hidden', isPause);
   restartBtn.classList.toggle('hidden', isPause);
+  // Modified by Claude: pause shows only the title and the pause menu, not the
+  // start screen, records table or name entry (Game Over sets those in endGame)
+  if (isPause) {
+    startScreen.hidden = true;
+    gameScreen.hidden = false;
+    recordsPanel.hidden = true;
+    newRecordBox.hidden = true;
+    saveMsg.hidden = true;
+  }
 }
 
 // Modified by Claude: drop focus from overlay controls so Space/arrows don't re-trigger them
@@ -394,7 +592,7 @@ function resumeGame() {
 }
 
 function togglePause() {
-  if (gameOver) return;
+  if (!started || gameOver) return; // Modified by Claude: ignore before the first game
   // Modified by Claude: delegate to pauseGame()/resumeGame()
   if (paused) resumeGame();
   else pauseGame();
@@ -428,6 +626,15 @@ function init() {
   gameOver = false;
   dropInterval = speedForLevel(level);
   dropAccum = 0;
+  // Modified by Claude: reset combo and high score state for the new game
+  combo = 0;
+  maxCombo = 0;
+  scoreSaved = false;
+  started = true;
+  newRecordBox.hidden = true;
+  saveMsg.hidden = true;
+  playerNameInput.value = HS_DEFAULT_NAME;
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   lastTime = performance.now();
   next = randomPiece();
   spawn();
@@ -483,6 +690,7 @@ document.addEventListener('keydown', e => {
   } else if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') {
     return;
   }
+  if (!started) return; // Modified by Claude: ignore game keys before the first game
   // Modified by Claude: P/Escape toggle the pause menu, ignoring auto-repeat
   if (isPauseKey) {
     if (!e.repeat) togglePause();
@@ -543,4 +751,16 @@ startLevelSelect.addEventListener('change', () => {
   startLevelSelect.blur();
 });
 
-init();
+
+// Modified by Claude: start screen and high score handlers; the game waits for "Jugar"
+playBtn.addEventListener('click', init);
+saveScoreBtn.addEventListener('click', saveHighscore);
+playerNameInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    saveHighscore();
+  }
+});
+clearRecordsBtn.addEventListener('click', clearHighscores);
+
+showStartScreen();

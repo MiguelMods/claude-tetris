@@ -55,40 +55,71 @@
       </aside>
     </div>
 
-    <div id="overlay" class="overlay hidden">
+    <!-- Modified by Claude: overlay starts visible with a start screen, plus a shared high score panel -->
+    <div id="overlay" class="overlay">
       <div class="overlay-box">
-        <p id="overlay-title">GAME OVER</p>
-        <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+        <!-- Modified by Claude: start screen shown on page load -->
+        <div id="start-screen" class="overlay-section">
+          <p class="start-title">TETRIS</p>
+          <button id="play-btn" class="primary-btn">Jugar</button>
+        </div>
 
-        <!-- Modified by Claude: pause menu block (shown only while paused) -->
-        <div id="pause-menu" class="pause-menu hidden">
-          <button id="resume-btn" class="menu-btn" type="button">Reanudar</button>
-          <button id="menu-restart-btn" class="menu-btn" type="button">Reiniciar</button>
-          <button id="toggle-controls-btn" class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-controls">Ver controles</button>
-          <ul id="menu-controls" class="menu-controls hidden">
-            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
-            <li><kbd>↑</kbd><kbd>X</kbd> rotar</li>
-            <li><kbd>↓</kbd> bajar</li>
-            <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd><kbd>Esc</kbd> pausa / menú</li>
-          </ul>
-          <label class="menu-level" for="start-level-select">
-            Nivel inicial
-            <select id="start-level-select">
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="5">5</option>
-              <option value="6">6</option>
-              <option value="7">7</option>
-              <option value="8">8</option>
-              <option value="9">9</option>
-              <option value="10">10</option>
-            </select>
-          </label>
-          <p class="menu-hint">Se aplica en la próxima partida</p>
+        <div id="game-screen" class="overlay-section" hidden>
+          <p id="overlay-title">GAME OVER</p>
+          <p id="overlay-score"></p>
+          <!-- Modified by Claude: name entry shown when the score enters the top 5 -->
+          <div id="new-record" class="new-record" hidden>
+            <p class="new-record-hint">¡Nuevo récord!</p>
+            <div class="new-record-form">
+              <input id="player-name" type="text" maxlength="12" value="Jugador" autocomplete="off" aria-label="Tu nombre" />
+              <button id="save-score-btn" class="secondary-btn">Guardar</button>
+            </div>
+          </div>
+          <p id="save-msg" class="save-msg" hidden></p>
+          <button id="restart-btn">Reiniciar</button>
+
+          <!-- Modified by Claude: pause menu block (shown only while paused) -->
+          <div id="pause-menu" class="pause-menu hidden">
+            <button id="resume-btn" class="menu-btn" type="button">Reanudar</button>
+            <button id="menu-restart-btn" class="menu-btn" type="button">Reiniciar</button>
+            <button id="toggle-controls-btn" class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-controls">Ver controles</button>
+            <ul id="menu-controls" class="menu-controls hidden">
+              <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+              <li><kbd>↑</kbd><kbd>X</kbd> rotar</li>
+              <li><kbd>↓</kbd> bajar</li>
+              <li><kbd>Space</kbd> caída</li>
+              <li><kbd>P</kbd><kbd>Esc</kbd> pausa / menú</li>
+            </ul>
+            <label class="menu-level" for="start-level-select">
+              Nivel inicial
+              <select id="start-level-select">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="10">10</option>
+              </select>
+            </label>
+            <p class="menu-hint">Se aplica en la próxima partida</p>
+          </div>
+        </div>
+
+        <!-- Modified by Claude: high score table shared by the start and game over screens -->
+        <div id="records-panel" class="records-panel" hidden>
+          <span class="label">RÉCORDS</span>
+          <table class="records-table">
+            <thead>
+              <tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th><th>Combo</th></tr>
+            </thead>
+            <tbody id="records-body"></tbody>
+          </table>
+          <p id="records-stats" class="records-stats"></p>
+          <button id="clear-records-btn" class="link-btn">Borrar récords</button>
         </div>
       </div>
     </div>
