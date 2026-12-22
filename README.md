@@ -42,6 +42,8 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Skins visuales** seleccionables desde el panel (Retro, Neón, Pastel y Pixel art); la elección se guarda en `localStorage` (clave `tetris.skin`) y se aplica al instante, incluso en pausa.
+<!-- Modified by Claude: skins feature -->
 
 ---
 
@@ -173,9 +175,13 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
+| `SKINS`        | Skins: paleta de 7 colores, fondo, color de cuadrícula y función de dibujo de bloque | `retro`, `neon`, `pastel`, `pixel` |
+| `COLORS`       | Paleta activa (la asigna `applySkin()` desde `SKINS`) | la de `retro` |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
+
+<!-- Modified by Claude: skins customization notes -->
+> Para crear un skin nuevo, agrega una entrada a `SKINS` (con `colors`, `background`, `grid` y `drawBlock`) y su `<option>` en `#skin-select` de `index.html`. Para cambiar colores, edita `colors` del skin correspondiente, no `COLORS`.
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
 

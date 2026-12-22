@@ -70,6 +70,36 @@ body {
   border-radius: 4px;
 }
 
+/* Modified by Claude: skin selector */
+/* Stacked above #overlay so the skin can be changed while paused / after game over */
+.skin-section {
+  position: relative;
+  z-index: 1;
+}
+
+#skin-select {
+  width: 100%;
+  background: #1a1a25;
+  color: #7aa2f7;
+  border: 1px solid #2a2a3a;
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#skin-select:hover,
+#skin-select:focus {
+  border-color: #7aa2f7;
+  outline: none;
+}
+
+#skin-select option {
+  background: #22223a;
+  color: #e0e0e0;
+}
+
 /* ---- Controles ---- */
 .controls ul {
   list-style: none;
