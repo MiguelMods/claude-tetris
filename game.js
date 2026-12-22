@@ -39,8 +39,27 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+// Modified by Claude: pause menu DOM references
+const pauseMenu = document.getElementById('pause-menu');
+const resumeBtn = document.getElementById('resume-btn');
+const menuRestartBtn = document.getElementById('menu-restart-btn');
+const toggleControlsBtn = document.getElementById('toggle-controls-btn');
+const menuControls = document.getElementById('menu-controls');
+const startLevelSelect = document.getElementById('start-level-select');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+// Modified by Claude: per-game base level (copied from startLevel in init so a mid-game change only applies to the next game)
+let baseLevel;
+
+// Modified by Claude: settings and input tracking, intentionally NOT reset by init()
+let startLevel = 1;                 // starting level chosen in the pause menu
+const heldKeys = new Set();         // keys currently held down
+let suppressedKeys = new Set();     // keys held when the game resumed; ignored until their keyup
+
+// Modified by Claude: single source for the fall speed formula
+function speedForLevel(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -106,8 +125,9 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    // Modified by Claude: never drop below the chosen starting level; speed via speedForLevel()
+    level = Math.max(baseLevel, Math.floor(lines / 10) + 1);
+    dropInterval = speedForLevel(level);
     updateHUD();
   }
 }
@@ -223,21 +243,59 @@ function endGame() {
   cancelAnimationFrame(animId);
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  showOverlayMode('gameover'); // Modified by Claude: hide pause menu, show Game Over block
   overlay.classList.remove('hidden');
+}
+
+// Modified by Claude: switch the shared #overlay between the Game Over block and the pause menu
+function showOverlayMode(mode) {
+  const isPause = mode === 'pause';
+  pauseMenu.classList.toggle('hidden', !isPause);
+  overlayScore.classList.toggle('hidden', isPause);
+  restartBtn.classList.toggle('hidden', isPause);
+}
+
+// Modified by Claude: drop focus from overlay controls so Space/arrows don't re-trigger them
+function blurOverlayFocus() {
+  const el = document.activeElement;
+  if (el && overlay.contains(el)) el.blur();
+}
+
+// Modified by Claude: collapse/expand the controls list inside the pause menu
+function setMenuControlsExpanded(expanded) {
+  menuControls.classList.toggle('hidden', !expanded);
+  toggleControlsBtn.setAttribute('aria-expanded', String(expanded));
+  toggleControlsBtn.textContent = expanded ? 'Ocultar controles' : 'Ver controles';
+}
+
+// Modified by Claude: pause now opens the full pause menu
+function pauseGame() {
+  paused = true;
+  cancelAnimationFrame(animId);
+  overlayTitle.textContent = 'PAUSA';
+  overlayScore.textContent = '';
+  setMenuControlsExpanded(false);
+  startLevelSelect.value = String(startLevel);
+  showOverlayMode('pause');
+  overlay.classList.remove('hidden');
+}
+
+// Modified by Claude: resume ignores keys already held until they are released
+function resumeGame() {
+  paused = false;
+  overlay.classList.add('hidden');
+  blurOverlayFocus();
+  suppressedKeys = new Set(heldKeys);
+  cancelAnimationFrame(animId);
+  lastTime = performance.now();
+  animId = requestAnimationFrame(loop);
 }
 
 function togglePause() {
   if (gameOver) return;
-  paused = !paused;
-  if (!paused) {
-    lastTime = performance.now();
-    loop(lastTime);
-  } else {
-    cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
-  }
+  // Modified by Claude: delegate to pauseGame()/resumeGame()
+  if (paused) resumeGame();
+  else pauseGame();
 }
 
 function loop(ts) {
@@ -260,22 +318,35 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  // Modified by Claude: start at the chosen level, speed via speedForLevel()
+  baseLevel = startLevel;
+  level = baseLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = speedForLevel(level);
   dropAccum = 0;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
+  // Modified by Claude: reset overlay focus/input so held keys don't act on the new game
+  blurOverlayFocus();
+  suppressedKeys = new Set(heldKeys);
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
+  // Modified by Claude: P/Escape toggle the pause menu; held keys are tracked for resume
+  heldKeys.add(e.code);
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (!e.repeat) togglePause();
+    return;
+  }
+  // Modified by Claude: let the menu's own controls handle their keys natively
+  if (pauseMenu.contains(e.target) && e.target.matches('select, input, button')) return;
+  if (suppressedKeys.has(e.code)) return;
   if (paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
@@ -300,5 +371,30 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+
+// Modified by Claude: release tracking for held keys (and reset if the window loses focus)
+document.addEventListener('keyup', e => {
+  heldKeys.delete(e.code);
+  suppressedKeys.delete(e.code);
+});
+window.addEventListener('blur', () => {
+  heldKeys.clear();
+  suppressedKeys.clear();
+});
+
+// Modified by Claude: pause menu controls
+resumeBtn.addEventListener('click', () => {
+  if (paused) resumeGame();
+});
+menuRestartBtn.addEventListener('click', init);
+toggleControlsBtn.addEventListener('click', () => {
+  setMenuControlsExpanded(menuControls.classList.contains('hidden'));
+  toggleControlsBtn.blur();
+});
+startLevelSelect.addEventListener('change', () => {
+  const lvl = parseInt(startLevelSelect.value, 10);
+  if (lvl >= 1 && lvl <= 10) startLevel = lvl;
+  startLevelSelect.blur();
+});
 
 init();
